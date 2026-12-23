@@ -29,8 +29,7 @@ import static me.padej.jumper.idea.lang.parser.JumperElementTypes.*;
  *   <li>what the parser checks beyond the grammar: undefined names, redeclarations, `break` outside a loop,
  *       `this` outside a class, static types (`int x = "s"`, `true + 1`), a constructor's arity, cyclic
  *       inheritance, switch forms, `return value` in a void function, what a config (.jmc) may not have;</li>
- *   <li>the access policy: a class the script's policy closes is an error (Access denied), as it is when the
- *       script is parsed; a closed method is a warning, as the language server gives it;</li>
+ *   <li>access policy violations on Java classes, methods and fields are errors;</li>
  *   <li>calls that will fail where the receiver's Java type is known (workspace.MemberCheck): no such method, no
  *       overload with that many arguments - warnings.</li>
  * </ul>
@@ -153,7 +152,7 @@ public final class JumperAnnotator implements Annotator {
             JumperPolicy policy = policyOf(file);
             JmpType q = JmpTypes.typeOf(r.getQualifier());
             if (policy != null && q != null && q.java() != null && !policy.allowed((PsiMember) target, q.java()))
-                warning(h, name, "Access denied: " + q.java().getQualifiedName() + "." + n + " (closed by the access policy)");
+                error(h, name, "Access denied: " + q.java().getQualifiedName() + "." + n + " (closed by the access policy)");
         }
     }
 
@@ -248,7 +247,7 @@ public final class JumperAnnotator implements Annotator {
         }
         JumperPolicy policy = policyOf(file);
         if (policy != null && fit.stream().noneMatch(m -> policy.allowed(m, cls)))
-            warning(h, name, "Access denied: " + cls.getQualifiedName() + "." + n + " (closed by the access policy)");
+            error(h, name, "Access denied: " + cls.getQualifiedName() + "." + n + " (closed by the access policy)");
     }
 
     private static String arities(List<PsiMethod> ms) {
